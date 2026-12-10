@@ -1,0 +1,70 @@
+name: TestingOps quality gate
+description: Tell TestingOps a deployment finished, run the suite's selection against it and fail the job when the gate fails.
+author: Cunda
+branding:
+  icon: check-circle
+  color: blue
+inputs:
+  deploy-url:
+    description: The deploy trigger's address from the suite's "Run on deploy" dialog in TestingOps (…/api/webhooks/deploy/<id>).
+    required: true
+  deploy-key:
+    description: The deploy trigger's key from the same dialog. Keep it in a repository or environment secret.
+    required: true
+  environment:
+    description: Environment name the trigger listens to (for example staging). Empty sends no environment.
+    required: false
+    default: ""
+  status:
+    description: Deployment result sent to TestingOps (success, failure…). Only a successful deployment starts a run.
+    required: false
+    default: success
+  version:
+    description: Version or build number that was deployed.
+    required: false
+    default: ""
+  app-url:
+    description: Address of the deployed app (a preview URL, for example).
+    required: false
+    default: ""
+  deployment-id:
+    description: Your own id for this deployment. Sending the same id twice reuses the first run.
+    required: false
+    default: ""
+  changed-paths:
+    description: Changed files, one per line or comma separated. Narrows the run to the cases these files reach.
+    required: false
+    default: ""
+  wait:
+    description: Wait for the gate (true) or only start the run (false).
+    required: false
+    default: "true"
+  timeout:
+    description: Seconds to wait for the gate before failing.
+    required: false
+    default: "3600"
+  interval:
+    description: Seconds between gate checks.
+    required: false
+    default: "20"
+runs:
+  using: composite
+  steps:
+    - name: TestingOps gate
+      shell: bash
+      # Girdiler ortamdan geçer: komut satırına ve günlüğe anahtar yazılmaz.
+      env:
+        TESTINGOPS_DEPLOY_URL: ${{ inputs.deploy-url }}
+        TESTINGOPS_DEPLOY_KEY: ${{ inputs.deploy-key }}
+        TESTINGOPS_APP_URL: ${{ inputs.app-url }}
+        TESTINGOPS_ENVIRONMENT: ${{ inputs.environment }}
+        TESTINGOPS_STATUS: ${{ inputs.status }}
+        TESTINGOPS_VERSION: ${{ inputs.version }}
+        TESTINGOPS_DEPLOYMENT_ID: ${{ inputs.deployment-id }}
+        TESTINGOPS_CHANGED_PATHS: ${{ inputs.changed-paths }}
+        TESTINGOPS_WAIT: ${{ inputs.wait }}
+        TESTINGOPS_TIMEOUT: ${{ inputs.timeout }}
+        TESTINGOPS_INTERVAL: ${{ inputs.interval }}
+        TESTINGOPS_REF: ${{ github.ref }}
+        TESTINGOPS_SHA: ${{ github.sha }}
+      run: node "$GITHUB_ACTION_PATH/testingops-gate.mjs"
